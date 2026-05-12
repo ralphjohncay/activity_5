@@ -1,0 +1,12 @@
+.git
+.gitignore
+var/cache
+var/log
+vendor
+.phpunit.cache
+.phpunit.result.cache
+node_modules
+.env.local
+.env.*.local
+*.md
+terminals

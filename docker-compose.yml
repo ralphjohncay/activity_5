@@ -1,0 +1,51 @@
+# `${VAR}` substitution uses the project `.env` by default. If you moved secrets to `.env.local`, run:
+#   docker compose --env-file .env --env-file .env.local up -d
+services:
+  platform_docker-app:
+    build: .
+    container_name: ralph-app
+    ports:
+      - "8090:80"
+    environment:
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-ChangeMeNotForProductionUse12345}
+      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@platform_docker-db:3306/${MYSQL_DATABASE}?serverVersion=8.0.32&charset=utf8mb4
+    depends_on:
+      platform_docker-db:
+        condition: service_healthy
+
+  platform_docker-db:
+    image: mysql:8.0
+    container_name: ralph-db
+    ports:
+      - "3310:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+
+  platform_docker-phpmyadmin:
+    image: phpmyadmin/phpmyadmin:5
+    container_name: ralph-phpmyadmin
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: platform_docker-db
+      PMA_PORT: 3306
+      PMA_USER: ${MYSQL_USER}
+      PMA_PASSWORD: ${MYSQL_PASSWORD}
+    depends_on:
+      platform_docker-db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
